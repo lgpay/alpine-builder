@@ -12,7 +12,7 @@ on:
       alpine_version:
         description: 'Alpine version'
         required: false
-        default: '3.20'
+        default: '3.25'
       arch:
         description: 'Target architecture: x86_64, aarch64, or all'
         required: false
@@ -41,7 +41,7 @@ jobs:
         id: pick
         env:
           INPUT_REF: ${{ inputs.ref }}
-          INPUT_ALPINE: ${{ inputs.alpine_version || '3.20' }}
+          INPUT_ALPINE: ${{ inputs.alpine_version || '3.25' }}
         run: |
           set -eu
           if [ -n "$INPUT_REF" ]; then
