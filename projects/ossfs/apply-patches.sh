@@ -148,7 +148,21 @@ patch_cpp_redirect_warning() {
   sed -i 's/\(-Wno-error=unused-result\)/\1 -Wno-error=cpp/' CMakeLists.txt
 }
 
+patch_gflags_cmake_policy_minimum() {
+  # Alpine 3.25 ships CMake 4.x, which removed compatibility with
+  # cmake_minimum_required() below 3.5. The bundled gflags 2.2.2 still
+  # declares 2.8.x, so its ExternalProject configure step fails with
+  # "Compatibility with CMake < 3.5 has been removed from CMake".
+  # Pass -DCMAKE_POLICY_VERSION_MINIMUM=3.5 (the workaround CMake itself
+  # suggests) to the gflags sub-configure. The other deps are prebuilt
+  # tarballs or non-CMake, so they do not need it.
+  [ -f cmake/build-from-src.cmake ] || return 0
+  grep -q -- '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' cmake/build-from-src.cmake && return 0
+  sed -i 's#CMAKE_ARGS -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_POSITION_INDEPENDENT_CODE=ON#CMAKE_ARGS -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5#' cmake/build-from-src.cmake
+}
+
 patch_libfuse_dependency
 ensure_musl_compat_source
 patch_source_files
 patch_cpp_redirect_warning
+patch_gflags_cmake_policy_minimum
