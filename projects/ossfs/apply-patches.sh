@@ -98,6 +98,7 @@ patch_header_if_missing() {
 patch_source_files() {
   patch_header_if_missing src/common/utils.h '#include <time.h>' '#include <stdint.h>' '#include <time.h>'
   patch_header_if_missing src/fs/id_manager.h '#include <cstdint>' '#include <memory>' '#include <cstdint>'
+  patch_header_if_missing src/fs/mem_cache.cpp '#include <algorithm>' '#include <bitset>' '#include <algorithm>'
   patch_header_if_missing src/fs/inode.h '#include <sys/types.h>' '#include <time.h>' '#include <sys/types.h>\n#include <sys/stat.h>'
   patch_header_if_missing src/fs/file_writer.cpp '#include <sys/stat.h>' '^#include ' '#include <sys/stat.h>'
   patch_header_if_missing src/fs/file_writer.cpp '#define S_BLKSIZE' '#include <sys/stat.h>' '#ifndef S_BLKSIZE\n#define S_BLKSIZE 512\n#endif'
@@ -163,14 +164,14 @@ patch_gflags_cmake_policy_minimum() {
 }
 
 patch_cxxflags_include_cstdint() {
-  # Alpine 3.25's GCC no longer provides <cstdint>/<cstddef> transitively
-  # through other standard headers, so files using uint64_t/size_t without
-  # including them fail (id_manager.h was the first). Force-include both
-  # in every translation unit as a safety net for the same class of
-  # breakage elsewhere in the tree.
+  # Alpine 3.25's GCC no longer provides <cstdint>/<cstddef>/<algorithm>
+  # transitively through other standard headers, so files using
+  # uint64_t/size_t/std::sort without including them fail (id_manager.h,
+  # mem_cache.cpp). Force-include them in every translation unit as a
+  # safety net for the same class of breakage elsewhere in the tree.
   [ -f CMakeLists.txt ] || return 0
   grep -q -- '-include cstdint' CMakeLists.txt && return 0
-  sed -i 's/\(-Wno-error=unused-result\)/\1 -include cstdint -include cstddef/' CMakeLists.txt
+  sed -i 's/\(-Wno-error=unused-result\)/\1 -include cstdint -include cstddef -include algorithm/' CMakeLists.txt
 }
 
 patch_libfuse_dependency
