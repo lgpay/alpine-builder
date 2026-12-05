@@ -125,6 +125,9 @@ patch_source_files() {
         print "#ifndef M_TRIM_THRESHOLD"
         print "#define M_TRIM_THRESHOLD (-1)"
         print "#endif"
+        print "#ifndef M_MMAP_THRESHOLD"
+        print "#define M_MMAP_THRESHOLD (-3)"
+        print "#endif"
         print "static inline int mallopt(int, int) { return 0; }"
         print "#endif"
         done = 1
