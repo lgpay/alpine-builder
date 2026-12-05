@@ -97,6 +97,7 @@ patch_header_if_missing() {
 
 patch_source_files() {
   patch_header_if_missing src/common/utils.h '#include <time.h>' '#include <stdint.h>' '#include <time.h>'
+  patch_header_if_missing src/fs/id_manager.h '#include <cstdint>' '#include <memory>' '#include <cstdint>'
   patch_header_if_missing src/fs/inode.h '#include <sys/types.h>' '#include <time.h>' '#include <sys/types.h>\n#include <sys/stat.h>'
   patch_header_if_missing src/fs/file_writer.cpp '#include <sys/stat.h>' '^#include ' '#include <sys/stat.h>'
   patch_header_if_missing src/fs/file_writer.cpp '#define S_BLKSIZE' '#include <sys/stat.h>' '#ifndef S_BLKSIZE\n#define S_BLKSIZE 512\n#endif'
@@ -161,8 +162,20 @@ patch_gflags_cmake_policy_minimum() {
   sed -i 's#CMAKE_ARGS -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_POSITION_INDEPENDENT_CODE=ON#CMAKE_ARGS -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5#' cmake/build-from-src.cmake
 }
 
+patch_cxxflags_include_cstdint() {
+  # Alpine 3.25's GCC no longer provides <cstdint>/<cstddef> transitively
+  # through other standard headers, so files using uint64_t/size_t without
+  # including them fail (id_manager.h was the first). Force-include both
+  # in every translation unit as a safety net for the same class of
+  # breakage elsewhere in the tree.
+  [ -f CMakeLists.txt ] || return 0
+  grep -q -- '-include cstdint' CMakeLists.txt && return 0
+  sed -i 's/\(-Wno-error=unused-result\)/\1 -include cstdint -include cstddef/' CMakeLists.txt
+}
+
 patch_libfuse_dependency
 ensure_musl_compat_source
 patch_source_files
 patch_cpp_redirect_warning
 patch_gflags_cmake_policy_minimum
+patch_cxxflags_include_cstdint
